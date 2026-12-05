@@ -175,4 +175,66 @@ const getProfile = async (req, res) => {
     }
 };
 
-module.exports = { register, login, refreshToken, getProfile };
+// PUT /api/auth/profile
+const updateProfile = async (req, res) => {
+    try {
+        const { nama, jenis_kulit, password } = req.body;
+        let passwordHash = null;
+
+        if (password) {
+            if (password.length < 8) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Kata sandi baru minimal harus terdiri dari 8 karakter',
+                });
+            }
+            passwordHash = await bcrypt.hash(password, 10);
+        }
+
+        const result = await pool.query(
+            `UPDATE users
+             SET nama = COALESCE($1, nama),
+                 jenis_kulit = COALESCE($2, jenis_kulit),
+                 password_hash = COALESCE($3, password_hash)
+             WHERE id = $4
+             RETURNING id, nama, email, jenis_kulit, role, created_at`,
+            [nama || null, jenis_kulit || null, passwordHash, req.user.id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan' });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Profil berhasil diperbarui',
+            data: result.rows[0],
+        });
+    } catch (error) {
+        console.error('updateProfile error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal memperbarui profil' });
+    }
+};
+
+// GET /api/auth/users (Khusus Admin - Search & Read daftar pengguna)
+const getAllUsers = async (req, res) => {
+    try {
+        const { search } = req.query;
+        let query = 'SELECT id, nama, email, jenis_kulit, role, created_at FROM users WHERE 1=1';
+        const params = [];
+
+        if (search) {
+            params.push(`%${search}%`);
+            query += ` AND (nama ILIKE $1 OR email ILIKE $1)`;
+        }
+
+        query += ' ORDER BY created_at DESC';
+        const result = await pool.query(query, params);
+        return res.status(200).json({ success: true, data: result.rows });
+    } catch (error) {
+        console.error('getAllUsers error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal mengambil daftar pengguna' });
+    }
+};
+
+module.exports = { register, login, refreshToken, getProfile, updateProfile, getAllUsers };
