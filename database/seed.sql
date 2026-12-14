@@ -5,7 +5,7 @@ INSERT INTO users (nama, email, password_hash, jenis_kulit, role)
 VALUES (
     'Admin GlowWise',
     'admin@glowwise.id',
-    '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
+    '$2b$10$2fDQOZZf5.oRWglaCYKRUeET4UfJkvMK8YAGQAwz0Kb857cMjPVuC',
     'Normal',
     'admin'
 ) ON CONFLICT (email) DO NOTHING;
